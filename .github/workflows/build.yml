@@ -1,6 +1,11 @@
 name: macOS
 on:
   workflow_dispatch:
+    inputs:
+      reuse_verified_tests:
+        type: boolean
+        default: false
+        description: 'Reuse prior passing native tests only when all recorded source hashes match'
 permissions:
   contents: read
 concurrency:
@@ -41,13 +46,16 @@ jobs:
         working-directory: ${{ runner.temp }}/source
         run: pnpm install --frozen-lockfile
       - name: Build and verify
+        env:
+          LAOSHOU_REUSE_VERIFIED_MAC_TESTS: ${{ inputs.reuse_verified_tests }}
         working-directory: ${{ runner.temp }}/source
         run: bash scripts/build-macos-release.sh
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: laoshou-launcher-macos-universal
           path: ${{ runner.temp }}/source/release-assets/*
-          if-no-files-found: error
+          if-no-files-found: ignore
           retention-days: 14
       - name: Clean
         if: always()
